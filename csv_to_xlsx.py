@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 
-def csv_to_multiple_excel(csv_file, output_prefix, max_rows_per_sheet=1000000, sheets_per_file=6, chunksize=10000):
+def csv_to_multiple_excel(csv_file, xlsx_file, delimiter, max_rows_per_sheet=1000000, sheets_per_file=6, chunksize=10000):
     """
     Конвертирует CSV в несколько Excel-файлов с разбиением по листам
     """
@@ -12,7 +12,7 @@ def csv_to_multiple_excel(csv_file, output_prefix, max_rows_per_sheet=1000000, s
     current_sheet_in_file = 0
     df_buffer = pd.DataFrame()
 
-    for chunk in pd.read_csv(csv_file, chunksize=chunksize):
+    for chunk in pd.read_csv(csv_file, delimiter=delimiter, chunksize=chunksize):
         df_buffer = pd.concat([df_buffer, chunk], ignore_index=True)
 
         while len(df_buffer) >= max_rows_per_sheet:
@@ -21,7 +21,7 @@ def csv_to_multiple_excel(csv_file, output_prefix, max_rows_per_sheet=1000000, s
 
             # Если начинаем новый файл
             if current_sheet_in_file == 0:
-                output_file = f"{output_prefix}_{file_counter}.xlsx"
+                output_file = f"{xlsx_file}_{file_counter}.xlsx"
                 writer = pd.ExcelWriter(output_file, engine='openpyxl')
 
             # Записываем лист
@@ -42,7 +42,7 @@ def csv_to_multiple_excel(csv_file, output_prefix, max_rows_per_sheet=1000000, s
     # Если остались строки в буфере
     if not df_buffer.empty:
         if current_sheet_in_file == 0:
-            output_file = f"{output_prefix}_{file_counter}.xlsx"
+            output_file = f"{xlsx_file}_{file_counter}.xlsx"
             writer = pd.ExcelWriter(output_file, engine='openpyxl')
 
         sheet_name = f"Лист_{sheet_counter}"
@@ -59,5 +59,8 @@ def csv_to_multiple_excel(csv_file, output_prefix, max_rows_per_sheet=1000000, s
 
 if __name__ == "__main__":
     input_file = input("Путь до исходного файла CSV: ")
-    output_prefix = input("Префикс для выходных файлов (например, output): ")
-    csv_to_multiple_excel(input_file, output_prefix, max_rows_per_sheet=1000000, sheets_per_file=6, chunksize=10000)
+    delimiter = input("Разделитель (по-умолчанию - ','): ")
+    if not delimiter:
+        delimiter = ","
+    output_file = input("Путь до выходного файла XLSX: ").replace(".xlsx", "")
+    csv_to_multiple_excel(input_file, output_file, delimiter, max_rows_per_sheet=1000000, sheets_per_file=6, chunksize=10000)
